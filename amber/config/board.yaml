@@ -1,65 +1,125 @@
-# Public-source inventory. Values marked unverified must be measured on the
-# attached handset before they are used to generate an ADT or program hardware.
-schema: 1
+# Amber hardware inventory. Only observed or sourced values belong here.
+# The live FDT itself stays in the owner's private temp directory.
+schema: 2
 platform: amber
 vendor: Yandex
 model: YNDX-000SB
 device_codename: Amber
+identity:
+  status: verified_from_live_android_properties_and_fdt
+  android_product: lineage_Amber
+  android_release: 10
+  android_sdk: 29
+  android_build_type: userdebug
+  android_security_patch: 2020-07-05
+  android_kernel: "4.4.206-Amber@aosp+"
 soc:
   marketing_name: Qualcomm Snapdragon 630
-  family: SDM630 / sm630
-  silicon_id: null
-  status: public_reference_only
+  family: SDM630
+  silicon_id: 318
+  revision: "1.0"
+  live_fdt_compatible: ["qcom,sdm630-mtp", "qcom,sdm630", "qcom,mtp"]
+  android_board_platform_property: sdm660
+  note: Android's sdm660 property is a vendor kernel namespace; live CPU and SoC ID identify SDM630.
+  status: live_cpuinfo_soc_sysfs_and_fdt
 cpu:
+  architecture: AArch64
   core_type: ARM Cortex-A53
-  advertised_topology: 8 cores; 4 up to 2.2 GHz and 4 up to 1.8 GHz
-  mpidr_topology: null
-  status: public_reference_only
+  implementer: "0x51"
+  part: "0x801"
+  revision: 4
+  online_logical_cpus: 8
+  core_ids_by_cpu: [0, 1, 2, 3, 0, 1, 2, 3]
+  max_frequency_khz_by_policy:
+    policy0: 2208000
+    policy4: 1843200
+  status: live_cpuinfo_and_sysfs
 memory:
-  advertised_ram_bytes: 4294967296
-  dram_regions: null
-  reserved_regions: null
-  status: map_unverified
+  memtotal_kib: 3830440
+  cma_total_kib: 163840
+  dram_regions:
+    - {base: "0x80000000", size: "0x80000000"}
+    - {base: "0x100000000", size: "0x7e4c0000"}
+  reserved_regions:
+    - {name: wlan_guard, base: "0x85600000", size: "0x00100000"}
+    - {name: wlan_msa, base: "0x85700000", size: "0x00100000"}
+    - {name: removed_region0, base: "0x85800000", size: "0x03700000"}
+    - {name: modem, base: "0x8ac00000", size: "0x07e00000"}
+    - {name: adsp, base: "0x92a00000", size: "0x01e00000"}
+    - {name: pil_mba, base: "0x94800000", size: "0x00200000"}
+    - {name: buffer, base: "0x94a00000", size: "0x00100000"}
+    - {name: splash, base: "0x9d400000", size: "0x02300000", framebuffer_pa_confirmed: false}
+    - {name: dfps_data, base: "0x9f7ff000", size: "0x00001000"}
+    - {name: ramoops, base: "0xb0000000", size: "0x00400000"}
+  dynamic_reserved_pools:
+    - {name: venus, size: "0x00800000", alignment: "0x00400000"}
+    - {name: adsp, size: "0x00800000", alignment: "0x00400000"}
+    - {name: qseecom, size: "0x01400000", alignment: "0x00400000"}
+    - {name: secure, size: "0x05c00000", alignment: "0x00400000"}
+    - {name: cma, size: "0x02000000", alignment: "0x00400000"}
+  status: live_fdt_and_proc_meminfo
 storage:
   advertised_capacity_bytes: 68719476736
-  type: eMMC
-  boot_partitions: null
-  user_data_partition: null
-  status: public_reference_only
+  observed_linux_device: mmcblk0
+  observed_type: MMC
+  observed_size_kib: 61071360
+  slot_suffix: _b
+  boot_partitions: [boot_a, boot_b]
+  user_data_partition: userdata
+  status: live_recovery_sysfs_and_android_property
 display:
-  advertised_resolution: [1080, 2160]
+  resolution: [1080, 2160]
+  refresh_rate_hz: 60
   framebuffer_base: null
-  stride_bytes: null
+  splash_reservation_candidate: {base: "0x9d400000", size: "0x02300000"}
+  stride_bytes: 4352
+  virtual_size: [1080, 4320]
+  bits_per_pixel: 32
   pixel_format: null
-  panel_id: null
-  status: panel_and_bootloader_values_unverified
+  interface: MIPI_DSI_video
+  panel: Himax HX83112A Truly
+  panel_refresh_range_hz: [48, 60]
+  mdp_base: "0x0c900000"
+  dsi_controller_base: "0x0c994000"
+  status: live_recovery_framebuffer_sysfs_and_fdt; scanout_pa_and_channel_order_unknown
 touch:
-  public_candidates:
-    - Himax DJN CIDFF00
-    - Himax Truly CIDFF04
-  bus: null
-  address: null
-  interrupt: null
-  reset_gpio: null
-  power_rails: null
-  coordinate_range: null
-  status: exact_variant_unverified
+  controller: Himax HX83112A common touch driver
+  bus: I2C
+  address: "0x48"
+  interrupt_gpio: 67
+  reset_gpio: 66
+  coordinate_range: {x: [0, 1080], y: [0, 2160]}
+  status: live_fdt_and_recovery_driver_logs
+  power_rails: {i2c: PM660_L11, analog: PM660L_L3}
+interrupts:
+  gic_version: 3
+  distributor: {base: "0x17a00000", size: "0x00010000"}
+  redistributor: {base: "0x17b00000", size: "0x00100000"}
+  timer: {compatible: "arm,armv8-timer", frequency_hz: 19200000}
+  psci: {compatible: "arm,psci-1.0", conduit: smc}
 boot:
-  current_host_observation: fastboot mode; USB descriptor is generic Android; `fastboot reboot` returned remote `unknown command`
+  observed_adb_state_at_last_probe: device
+  active_slot: _b
   bootloader_version: null
-  fastboot_temporary_boot_tested: false
-  live_device_tree_captured: false
-  status: target_identity_unverified
+  live_device_tree_captured: true
+  live_device_tree_sha256: 7196fbc50e669befec370df1b1fbf569624bdf06788a634b3b9a541a297e167e
+  active_boot_image_captured: true
+  active_boot_image_bytes: 67108864
+  active_boot_image_sha256: f7dc2fd64334148603d524e538cc8c8eab8ef163afa775e6ec5177468a758d6e
+  android_boot_image_header_version: 0
+  android_boot_image_page_size: 4096
+  android_kernel_payload_bytes: 38489060
+  android_ramdisk_bytes: 10434460
+  status: read_only_recovery_capture; no custom boot attempted
 sources:
+  - name: Live Amber Android properties, procfs, sysfs, recovery logs and flattened device tree
+    supports: [device_identity, soc, cpu, memory, storage, display, touch, interrupts, psci]
   - name: LineageOS Amber device tree, BoardConfig.mk (lineage-18.1)
     url: https://github.com/LineageOS/android_device_yandex_Amber/blob/lineage-18.1/BoardConfig.mk
-    supports: [model, Android kernel platform naming, kernel source/config path, image layout]
+    supports: [Android kernel platform naming, kernel source/config path, image layout]
   - name: DevelopedInside Amber device tree
     url: https://github.com/DevelopedInside/android_device_yandex_Amber
-    supports: [device identity, SoC family, advertised CPU/RAM/storage/display, touch-controller candidates]
+    supports: [public device identity and advertised specifications]
   - name: Yandex.Phone kernel source
     url: https://github.com/yandex/YNDX000SB_kernel
-    supports: [vendor Linux kernel source availability]
-  - name: Linux MSM8953 device tree
-    url: https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/qcom/msm8953.dtsi
-    supports: [generic SoC-family reference only; not Amber live values]
+    supports: [vendor Linux kernel source]

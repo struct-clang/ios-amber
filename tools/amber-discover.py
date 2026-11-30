@@ -26,9 +26,13 @@ PROPERTIES = (
     "ro.soc.model",
     "ro.soc.manufacturer",
     "ro.boot.hardware",
+    "ro.boot.slot_suffix",
     "ro.bootloader",
+    "ro.build.type",
     "ro.build.version.release",
     "ro.build.version.sdk",
+    "ro.build.version.incremental",
+    "ro.build.version.security_patch",
 )
 
 
@@ -38,13 +42,31 @@ def run(args, *, check=False):
 
 
 def adb_bytes(*args):
-    return run(["adb", "-d", *args]).stdout
+    result = run(["adb", "-d", *args])
+    if result.returncode != 0:
+        return b""
+    data = result.stdout
+    if any(marker in data.lower() for marker in
+           (b"permission denied", b"no such file or directory", b"operation not permitted")):
+        return b""
+    return data
+
+
+def secure_tree(root):
+    for current, dirs, files in os.walk(root):
+        os.chmod(current, 0o700)
+        for name in files:
+            os.chmod(Path(current) / name, 0o600)
+        for name in dirs:
+            os.chmod(Path(current) / name, 0o700)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path,
                         help="private output directory (must be outside this repository)")
+    parser.add_argument("--capture-active-boot", action="store_true",
+                        help="read the active boot slot image into the private output directory")
     opts = parser.parse_args()
 
     if shutil.which("adb") is None:
@@ -52,14 +74,14 @@ def main():
 
     devices = run(["adb", "devices", "-l"])
     online = [line for line in devices.stdout.decode("utf-8", "replace").splitlines()[1:]
-              if line.split() and line.split()[1] == "device"]
+              if line.split() and line.split()[1] in ("device", "recovery")]
     if len(online) != 1:
         print("Expected exactly one authorized ADB device; found %d. "
               "No device data was collected." % len(online), file=sys.stderr)
         return 2
 
     state = run(["adb", "-d", "get-state"])
-    if state.returncode != 0 or state.stdout.strip() != b"device":
+    if state.returncode != 0 or state.stdout.strip() not in (b"device", b"recovery"):
         print("ADB device is not ready; no device data was collected.", file=sys.stderr)
         return 2
 
@@ -90,8 +112,8 @@ def main():
         else:
             lines.append("%s=<unavailable>" % remote)
 
-    # The raw DTB can include hardware addresses and unique IDs. It remains
-    # local with owner-only permissions and is never printed to stdout.
+    # Device-tree data can include hardware addresses and unique IDs. It
+    # remains local with owner-only permissions and is never printed.
     dtb = adb_bytes("exec-out", "cat", "/sys/firmware/fdt")
     if dtb.startswith(b"\xd0\x0d\xfe\xed"):
         dtb_path = out / "device.dtb"
@@ -111,7 +133,51 @@ def main():
             else:
                 lines.append("decompiled=<dtc failed>")
     else:
-        lines.append("/sys/firmware/fdt=<unavailable or not a flattened device tree>")
+        captured = False
+        for remote in ("/sys/firmware/devicetree/base", "/proc/device-tree"):
+            tree = out / "device-tree"
+            pulled = run(["adb", "-d", "pull", remote, str(tree)])
+            if pulled.returncode != 0 or not tree.is_dir():
+                shutil.rmtree(tree, ignore_errors=True)
+                continue
+            secure_tree(tree)
+            files = sum(len(names) for _, _, names in os.walk(tree))
+            if files == 0:
+                shutil.rmtree(tree, ignore_errors=True)
+                continue
+            lines.append("%s captured as device-tree (%d property files)" % (remote, files))
+            dtc = shutil.which("dtc")
+            if dtc:
+                dts_path = out / "device.dts"
+                fd = os.open(dts_path, os.O_CREAT | os.O_WRONLY, 0o600)
+                os.close(fd)
+                decoded = run([dtc, "-I", "fs", "-O", "dts", "-o", str(dts_path), str(tree)])
+                os.chmod(dts_path, 0o600)
+                lines.append("decompiled=%s" % ("device.dts" if decoded.returncode == 0 else "<dtc failed>"))
+            captured = True
+            break
+        if not captured:
+            lines.append("live device tree=<unavailable>")
+
+    if opts.capture_active_boot:
+        slot_result = run(["adb", "-d", "shell", "getprop", "ro.boot.slot_suffix"])
+        slot = slot_result.stdout.decode("ascii", "ignore").strip()
+        if slot not in ("_a", "_b"):
+            lines.append("active boot image=<slot unavailable; not captured>")
+        else:
+            image = out / ("boot%s.img" % slot)
+            captured_boot = run(["adb", "-d", "exec-out", "cat",
+                                 "/dev/block/bootdevice/by-name/boot%s" % slot])
+            if (captured_boot.returncode == 0 and captured_boot.stdout and
+                    not any(marker in captured_boot.stdout.lower() for marker in
+                            (b"permission denied", b"no such file", b"operation not permitted"))):
+                image.write_bytes(captured_boot.stdout)
+                os.chmod(image, 0o600)
+                digest = hashlib.sha256(captured_boot.stdout).hexdigest()
+                lines.append("active boot image=%s (%d bytes, sha256 %s)" %
+                             (image.name, len(captured_boot.stdout), digest))
+            else:
+                lines.append("active boot image=<unavailable; read denied>")
 
     report = out / "hardware.txt"
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")

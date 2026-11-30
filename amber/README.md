@@ -1,30 +1,32 @@
 # Amber platform port
 
-Amber-specific work lives here so the existing Sweet platform remains unchanged.
+Amber-specific work lives here so the working Sweet platform remains intact.
 
 ## Current status
 
-- The development branch is `codex/amber-port`.
-- The attached USB target is in fastboot mode. `fastboot devices` sees one target; macOS reports only a generic Android USB interface. Its model has not been verified from the device.
-- Public Yandex/LineageOS sources identify the Yandex Phone as model `YNDX-000SB`, device `Amber`, on the Snapdragon 630 family. See [`config/board.yaml`](config/board.yaml) for sourced facts and unresolved live measurements.
-- No Amber DTB/DTBO, Android boot image, memory map, or panel/touch probe has been captured in this checkout.
-- The standard `fastboot reboot` request returned `remote: unknown command`; the handset remains in fastboot. Do not infer its identity from the generic USB descriptor.
+- Development branch: `codex/amber-port`.
+- Identity is confirmed from live Android properties and the recovery device tree: Yandex YNDX-000SB / Amber, Qualcomm SDM630 (SoC ID 318, revision 1.0), eight Cortex-A53 cores, Android 10.
+- The live tree reports two DRAM banks, GICv3, a 19.2 MHz ARM generic timer, and PSCI through SMC. The running storage is MMC/eMMC, despite generic UFS nodes elsewhere in the SoC tree.
+- Recovery reports the active slot as `_b`. A private copy of `boot_b` and the live device tree are under the system temp directory, outside this checkout. Neither dump is committed.
+- Display is 1080x2160 at 32 bpp, stride 4352, with a Himax HX83112A Truly MIPI DSI panel. Touch is Himax at I2C 0x48 with GPIO 67 interrupt / GPIO 66 reset.
+- The scanout physical address and pixel channel order remain unknown. The 0x9d400000 splash reservation is only a candidate location. No custom Amber image has been booted.
+- Latest ADB probe found the handset in recovery. An `adb reboot` was issued to return it to Android; the immediate ADB listing showed no device while it restarted. No partition was written.
+
+See [`config/board.yaml`](config/board.yaml) for measured values and explicit unknowns. The exact observations and next implementation step are in the Amber handoff at the top of [`../NOTES.md`](../NOTES.md).
 
 ## Porting direction
 
-1. Capture the target's boot image and live device tree read-only, and record their hashes and source. Do not use the Sweet DT as an Amber substitute.
-2. Keep the existing `fastboot boot` shim path as the first boot-chain candidate. It is already proven in this repository on Sweet; Amber ABL acceptance and handoff details still need a temporary boot test.
-3. Reuse generic XNU and iOS compatibility changes from Sweet. Keep CPU topology, interrupt/timer wiring, memory carve-outs, display, touch, and storage behind Amber-specific platform configuration and drivers.
-4. Reuse the framebuffer left by ABL for the first display milestone. Do not start with an Adreno 508 driver.
-5. Treat OpenDuet as an alternate boot architecture. It supplies an ABL-launched UEFI layer and is useful as a reference for relocatable boot code, FDT parsing, memory maps, and GOP; its current payload contract is for HakiOS and is not a drop-in XNU `boot_args` producer.
-6. Treat UniXNU as an architecture reference for a UEFI plus driver-package model. It introduces a different platform and driver-loading stack; first establish whether the smaller Sweet shim can hand off correctly before adopting that extra layer.
+1. Build an Amber-specific ADT and boot payload from the observed board data. The Sweet generator is not safe to reuse unchanged: it assumes a 2400-pixel display and puts the kernel at 0xb0000000, where Amber reserves ramoops.
+2. Select Amber's upper DRAM bank for the initial kernel placement, subject to checking XNU's phys/virt mapping and memory allocator limits. This avoids the observed low-bank carve-outs; keep the bank's measured 0x7e4c0000 size.
+3. Keep the direct shim-to-XNU handoff as the first boot-chain candidate. OpenDuet's ABL-launched UEFI and UniXNU are useful references, but neither is a drop-in XNU `boot_args` producer for this tree.
+4. Keep hardware-specific CPU topology, interrupt/timer wiring, memory reservations, display, touch, and storage in Amber code/configuration. Reuse generic XNU and iOS compatibility work from Sweet.
+5. Resolve the framebuffer base and channel order before enabling the display path. Reuse the ABL scanout once mapped correctly; CPU rendering is the priority and no Adreno driver is needed for the initial interface.
+6. Identify which of the two possible HX83112A panel variants is active from the live tree and implement its touch reset, power and interrupt sequence through the existing HID integration.
 
 ## Related port review
 
-[`lopro104/ios-sunfish`](https://github.com/lopro104/ios-sunfish) is now archived and its README points implementation to `hakios_kernel_google_sunfish` and `hakios_device_google_sunfish`. It records a working iOS 16.5 Pixel 4a port, but its board is SM7150: its ST FTM5 touch controller, OLED panel path, UFS, and Qualcomm details are not Amber drivers. The reusable lesson is architectural: ABL → U-Boot → HakiOS EFI loader → XNU, with RAM-only test boots and a separate persistent install image. That chain is more elaborate than Sweet's direct shim, so it is a fallback if Amber's ABL handoff prevents the direct path.
+[`lopro104/ios-sunfish`](https://github.com/lopro104/ios-sunfish) is archived and points implementation to HakiOS kernel/device repositories. Its Pixel 4a target uses SM7150, UFS, an OLED panel, and ST FTM5 touch; those drivers do not match Amber. Its ABL → U-Boot → EFI loader → XNU chain remains a fallback if the direct shim cannot work on Amber.
 
-The archived Sunfish tree is primarily port notes and tools; the device-specific kernel/loader implementation moved to the two HakiOS repositories. The repository also documents that its display renders at iPhone X dimensions and scales to the Pixel panel, while touch is ST FTM5 over QUP SE7. Neither is a hardware match for Amber's public Himax candidates and 1080x2160 panel.
+## Discovery and artifact handling
 
-## Safety and artifact handling
-
-Initial work is read-only. `python3 tools/amber-discover.py` collects selected Android properties and readable memory/CPU/DTB data from exactly one authorized ADB device. It never writes to the phone and saves owner-only files under the system temp directory by default; the raw device tree can contain unique identifiers. Keep device serials, calibration data, dumps, and proprietary Apple files out of git. Prefer temporary `fastboot boot` experiments. Do not flash or erase partitions without the explicit approval required by the project instructions.
+`python3 tools/amber-discover.py` reads selected Android properties, procfs values, and the live DTB from one ADB-visible device. `--capture-active-boot` also attempts a read-only capture of the active A/B boot partition. Output defaults to a mode-0700 folder under system temp; the tree and boot image may contain device-specific data. Keep captures, serials, calibration data, and proprietary Apple firmware out of git. Prefer temporary `fastboot boot` experiments. Do not flash or erase partitions without the explicit approval required by the project instructions.
