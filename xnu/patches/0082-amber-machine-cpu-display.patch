@@ -47,9 +47,7 @@ diff --git a/iokit/Kernel/arm/SweetCPU.cpp b/iokit/Kernel/arm/SweetCPU.cpp
  	if (!IOCPU::start(provider)) {
  		return false;
  	}
-@@ -85,5 +93,9 @@ SweetCPU::start(IOService *provider)
- 		return false;
- 	}
+@@ -85,4 +93,8 @@ SweetCPU::start(IOService *provider)
 -	cpuName = OSSymbol::withCStringNoCopy("Kryo 470");
 +#if defined(AMBER)
 +	cpuName = OSSymbol::withCStringNoCopy("Cortex-A53");
