@@ -6,15 +6,19 @@ on:
       macos_version:
         description: macOS release whose xnu to build (13.5 = xnu-8796, iOS 16 era)
         default: "13.5"
+        type: string
       kernel_config:
         description: RELEASE / DEVELOPMENT / DEBUG
         default: DEVELOPMENT
+        type: string
       machine_config:
         description: xnu MACHINE_CONFIG
         default: SWEET
+        type: string
       keep_going:
         description: make -k (collect all compile errors in one run)
         default: "true"
+        type: string
   push:
     branches: [main]
     paths:
