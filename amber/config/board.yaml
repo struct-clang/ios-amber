@@ -1,0 +1,65 @@
+# Public-source inventory. Values marked unverified must be measured on the
+# attached handset before they are used to generate an ADT or program hardware.
+schema: 1
+platform: amber
+vendor: Yandex
+model: YNDX-000SB
+device_codename: Amber
+soc:
+  marketing_name: Qualcomm Snapdragon 630
+  family: SDM630 / sm630
+  silicon_id: null
+  status: public_reference_only
+cpu:
+  core_type: ARM Cortex-A53
+  advertised_topology: 8 cores; 4 up to 2.2 GHz and 4 up to 1.8 GHz
+  mpidr_topology: null
+  status: public_reference_only
+memory:
+  advertised_ram_bytes: 4294967296
+  dram_regions: null
+  reserved_regions: null
+  status: map_unverified
+storage:
+  advertised_capacity_bytes: 68719476736
+  type: eMMC
+  boot_partitions: null
+  user_data_partition: null
+  status: public_reference_only
+display:
+  advertised_resolution: [1080, 2160]
+  framebuffer_base: null
+  stride_bytes: null
+  pixel_format: null
+  panel_id: null
+  status: panel_and_bootloader_values_unverified
+touch:
+  public_candidates:
+    - Himax DJN CIDFF00
+    - Himax Truly CIDFF04
+  bus: null
+  address: null
+  interrupt: null
+  reset_gpio: null
+  power_rails: null
+  coordinate_range: null
+  status: exact_variant_unverified
+boot:
+  current_host_observation: fastboot mode; USB descriptor is generic Android
+  bootloader_version: null
+  fastboot_temporary_boot_tested: false
+  live_device_tree_captured: false
+  status: target_identity_unverified
+sources:
+  - name: LineageOS Amber device tree, BoardConfig.mk (lineage-18.1)
+    url: https://github.com/LineageOS/android_device_yandex_Amber/blob/lineage-18.1/BoardConfig.mk
+    supports: [model, Android kernel platform naming, kernel source/config path, image layout]
+  - name: DevelopedInside Amber device tree
+    url: https://github.com/DevelopedInside/android_device_yandex_Amber
+    supports: [device identity, SoC family, advertised CPU/RAM/storage/display, touch-controller candidates]
+  - name: Yandex.Phone kernel source
+    url: https://github.com/yandex/YNDX000SB_kernel
+    supports: [vendor Linux kernel source availability]
+  - name: Linux MSM8953 device tree
+    url: https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/qcom/msm8953.dtsi
+    supports: [generic SoC-family reference only; not Amber live values]

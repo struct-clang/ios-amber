@@ -1,3 +1,17 @@
+# Amber port handoff (2026-11-30)
+
+## Active task: Yandex Phone Amber
+
+- User requested a real iOS 16/XNU port to Amber, with hardware discovery first and SpringBoard/display/touch as the goal. Follow the supplied project instructions; preserve the original Sweet implementation.
+- Created branch `codex/amber-port` from repository `main` at `45263be` (`update website`).
+- Physical probe (read-only): `adb devices -l` could not see an Android device because the target is in bootloader mode; elevated `fastboot devices` found one fastboot target. Do not copy its serial into notes. `ioreg` reports generic USB product `Android` / vendor string `Google`; this does not verify Amber identity. No `fastboot getvar` was used (older handoff explicitly forbids it).
+- Public primary sources: LineageOS Amber `BoardConfig.mk` identifies product model `YNDX-000SB`, Android platform/kernel namespace `sdm660`, kernel source path `kernel/yandex/sdm660`, and config `lineageos_Amber_defconfig`; Yandex publishes `YNDX000SB_kernel`; the Amber device tree lists SDM630/Snapdragon 630, 8 Cortex-A53 cores, 4 GB RAM, 64 GB eMMC, 1080x2160 display, and Himax touch variants DJN CIDFF00 / Truly CIDFF04. The `sdm660` Android namespace is not evidence that the silicon is SDM660. Exact handset identity and all live hardware values remain unverified.
+- Added [`amber/config/board.yaml`](amber/config/board.yaml) with facts separated from measurements, and [`amber/README.md`](amber/README.md) with porting direction and artifact safeguards. No device dumps or identifiers added.
+- Local environment: macOS arm64; `adb`, `fastboot`, Python 3 and Xcode tools available; `gh` is not on PATH. `UniXNU/` at `47657585ad2b357de7d544e7bd94057d0cef6c13` and `xnu-opencore/` at `f6ce870d39b4f38bdafbb49fa5cf1804f4cf0afb` are untracked reference checkouts; preserve them as untracked.
+- Architecture review: Sweet currently has a direct shim-to-XNU path and XNU-specific boot payload; OpenDuet uses a relocatable ABL-launched UEFI layer with FDT/memory-map/GOP services but its current payload targets HakiOS; UniXNU uses a broader UEFI/driver package approach. Neither alternate is a drop-in replacement for Sweet's XNU handoff.
+- Next: resolve device identity through a read-only Android/recovery session, then capture the live DTB/DTBO and boot image without writing partitions. Current fastboot descriptor alone is insufficient; do not boot an image until the target is positively identified. After capture, derive Amber memory/interrupt/CPU config and a minimal Amber-specific payload, then local build/QEMU before a temporary device boot.
+- Status: P0 is started, not complete. No Amber build or device boot has been attempted. No CI run or commit yet.
+
 # iOS 16 on sweet (Redmi Note 10 Pro, SM7150) - working notes
 
 ## Agent handoff / active work (2026-10-15, latest)
