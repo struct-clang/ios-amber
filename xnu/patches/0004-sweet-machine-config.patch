@@ -218,7 +218,7 @@ new file mode 100644
 index 0000000..a044ad0
 --- /dev/null
 +++ b/pexpert/pexpert/arm64/SWEET.h
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,79 @@
 +/*
 + * Board config for the Redmi Note 10 Pro ("sweet", Qualcomm SM7150 /
 + * Snapdragon 732G): Kryo 470 = Cortex-A76 + Cortex-A55, ARMv8.2, no PAC.
@@ -247,7 +247,11 @@ index 0000000..a044ad0
 +#define __ARM_ENABLE_SWAP__       1
 +#define __ARM_V8_CRYPTO_EXTENSIONS__ 1
 +#define __ARM_PAN_AVAILABLE__     1
++/* Amber's Cortex-A53 uses the architectural 4K kernel granule. Keep Sweet's
++ * 16K granule unchanged; iOS 64-bit user maps remain 16K in XNU. */
++#if !defined(AMBER)
 +#define __ARM_16K_PG__            1
++#endif
 +
 +#define HAS_GIC_V3                1
 +

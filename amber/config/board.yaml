@@ -30,10 +30,11 @@ cpu:
   revision: 4
   online_logical_cpus: 8
   core_ids_by_cpu: [0, 1, 2, 3, 0, 1, 2, 3]
+  mpidr_by_cpu: ["0x0", "0x1", "0x2", "0x3", "0x100", "0x101", "0x102", "0x103"]
   max_frequency_khz_by_policy:
     policy0: 2208000
     policy4: 1843200
-  status: live_cpuinfo_and_sysfs
+  status: live_cpuinfo_sysfs_and_fdt
 memory:
   memtotal_kib: 3830440
   cma_total_kib: 163840
@@ -69,6 +70,7 @@ storage:
   status: live_recovery_sysfs_and_android_property
 display:
   resolution: [1080, 2160]
+  ios_logical_canvas: [1125, 2436]
   refresh_rate_hz: 60
   framebuffer_base: null
   splash_reservation_candidate: {base: "0x9d400000", size: "0x02300000"}

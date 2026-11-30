@@ -162,7 +162,9 @@ def build(seed=None, qemu=False, highmem=False, amber=False):
             ('device_type', cstr('cpu')),
             ('compatible', cstr('arm,cortex-a53') + cstr('ARM,v8') if amber else
                            cstr('qcom,kryo470') + cstr('ARM,v8')),
-            ('reg', u64(amber_mpidr) if amber else u32(core << 8)),
+            # XNU's Apple ADT CPU parser and SweetCPU provider contract expect
+            # one 32-bit MPIDR cell, even though the source Linux FDT uses two.
+            ('reg', u32(amber_mpidr if amber else core << 8)),
             ('cpu-id', u32(core)),   # descriptive: XNU assigns IDs by DT order
             ('cluster-id', u32(core // 4 if amber else 0)),
             ('cluster-type', u32(0)),  # homogeneous CLUSTER_TYPE_SMP, not AMP
@@ -179,7 +181,7 @@ def build(seed=None, qemu=False, highmem=False, amber=False):
             ('peripheral-frequency', u32(timebase)),
             ('fixed-frequency', u32(timebase)),
         ]))
-    cpus = node('cpus', [ph(), ('#address-cells', u32(2 if amber else 1)),
+    cpus = node('cpus', [ph(), ('#address-cells', u32(1)),
                          ('#size-cells', u32(0))], cpu_nodes)
 
     gic = node('gic', [
@@ -209,8 +211,10 @@ def build(seed=None, qemu=False, highmem=False, amber=False):
             ph(),
             ('device_type', cstr('display-subsystem')),
             ('compatible', cstr('sweet,display')),
-            ('canvas-width', u32(1080 if amber else 1125)),
-            ('canvas-height', u32(2160 if amber else 2436)),
+            # The IOMFB port reports the iPhone X logical canvas; the shim
+            # boot_args still carry the physical 1080x2160 scanout geometry.
+            ('canvas-width', u32(1125)),
+            ('canvas-height', u32(2436)),
         ])])
 
     fbcon = node('sweet-fbcon', [
