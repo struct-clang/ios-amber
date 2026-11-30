@@ -1,5 +1,14 @@
 # Amber port handoff (2026-12-01)
 
+## Current checkpoint (2026-12-01, latest)
+
+- **Observed:** GitHub Actions workflow `xnu.yml` is registered and dispatchable in `struct-clang/ios-amber`. Latest workflow dispatch is run `46505154615`, head `7a64b11a16892d68f4127632b141a0c105832439`; the last successful API response showed it `queued`. The prior ARM runner attempt `46504272787` was cancelled because macOS arm64 capacity was delayed. The current workflow uses `macos-15-intel` so it can cross-compile ARM64 without waiting for an ARM runner. Subsequent status lookup failed because this environment could not resolve/reach `api.github.com`; latest run outcome is therefore **unknown**, not assumed failed or running.
+- **Observed:** Latest pushed commit is `7a64b11` (`Use macOS Intel runner for XNU build`). Previous XNU build runs failed because the Amber `SweetCPU.cpp` patch did not apply; the exact downloaded build-tree source was checked locally and the corrected patch now applies cleanly. The failed run IDs are `46498114839` (macOS-15 job; `CURRENT_MACHINE_CONFIG AMBER` unsupported because patch skipped) and `46501073740` (same issue before hunk correction). The workflow’s macOS-14 runner was retired; macOS-15 arm64 was capacity-delayed.
+- **Observed:** No successful Amber XNU build, XNU payload, or Amber `fastboot boot` has occurred. The local shim wrapper has no XNU payload and has not been booted. Android and device partitions remain preserved; no partition writes were made.
+- **Estimate:** There is not enough evidence for a reliable calendar date yet. Since Amber has not reached a successful kernel build, SpringBoard remains a multi-stage effort: get XNU building, boot the shim/kernel on device, stabilize memory/interrupts and display/touch, then bring up storage/root, launchd and SpringBoard dependencies. A reasonable planning range is **6–18 months from this checkpoint**, with the shorter end requiring the next kernel/build/boot stages to work without a major hardware or userspace blocker. This is a rough engineering estimate, not a committed date; confidence is low until the first Amber kernel boots.
+- **Next concrete action:** Restore GitHub API access and inspect run `46505154615`. If it failed, use the new log to fix the first actual compiler or build error; if it succeeded, download and inspect the XNU artifact, then move to shim payload integration and a temporary `fastboot boot` experiment. Continue to preserve Android and all partition backups.
+
+
 ## Active task: Yandex Phone Amber
 
 - User's project request is to adapt the iOS 16 / XNU + iOS 16.7.16 userland port to physical Amber, prioritizing XNU boot, CPU/memory/interrupts, display, touch, launchd, backboardd, and SpringBoard. Preserve the working Sweet implementation and use temporary boot experiments.
