@@ -11,7 +11,8 @@ Amber-specific work lives here so the working Sweet platform remains intact.
 - Display is 1080x2160 at 32 bpp, stride 4352, with a Himax HX83112A Truly MIPI DSI panel. Touch is Himax at I2C 0x48 with GPIO 67 interrupt / GPIO 66 reset.
 - The scanout physical address and pixel channel order remain unknown. The 0x9d400000 splash reservation is only a candidate location. No custom Amber image has been booted.
 - `python3 tools/mkadt.py /private/tmp/amber-profile.adt --amber` creates an opt-in Amber ADT using the measured CPU, DRAM, timer, and GIC values. `BOARD=amber` selects matching compile-time console/MMU/boot-video dimensions in the shim. Both mark 0x9d400000 as the current framebuffer candidate, not a confirmed scanout base.
-- The image wrapper still uses Sweet's boot-image-v2 packaging and DTB input. Amber's captured stock boot image is header version 0 with appended DTBs, so no Amber boot image has been assembled or tested yet.
+- `tools/amber-boot.py` extracts the 79 concatenated FDTs after the gzip stream in the captured Android boot-v0 kernel and appends them to a shim Image. `tools/mkbootv0.py` wraps that kernel plus a ramdisk using the stock header's load addresses. A synthetic image round-trip through `tools/unpack_bootv2.py` verified header v0 and exact kernel/ramdisk bytes.
+- All shim objects compile with Apple Clang for AArch64. Linking and a real build are still unavailable because this host has no `ld.lld`, `llvm-objcopy`, GNU cross compiler, or `mkbootimg`; no Amber image has been booted.
 - Latest ADB probe found the handset in recovery. An `adb reboot` was issued to return it to Android; the immediate ADB listing showed no device while it restarted. No partition was written.
 
 See [`config/board.yaml`](config/board.yaml) for measured values and explicit unknowns. The exact observations and next implementation step are in the Amber handoff at the top of [`../NOTES.md`](../NOTES.md).

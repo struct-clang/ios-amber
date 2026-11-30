@@ -156,6 +156,17 @@ def build(kernel_path, adt_path, cmdline, ramdisk_path=None):
     adt_blob = open(adt_path, 'rb').read()
     # The ADT decides where the kernel's RAM is (mkadt.py --highmem).
     PHYS_BASE, MEM_SIZE = adt_dram(adt_blob)
+    if not MEM_SIZE or PHYS_BASE + MEM_SIZE > 1 << 64:
+        raise ValueError('ADT has an invalid DRAM base/size')
+    va_limit = virt_base + MEM_SIZE
+    for segment in segs:
+        start, end = segment['vmaddr'], segment['vmaddr'] + segment['vmsize']
+        if start < virt_base or end > va_limit or end < start:
+            raise ValueError('%s segment [%#x, %#x) is outside kernel VA window [%#x, %#x)' %
+                             (segment['name'], start, end, virt_base, va_limit))
+    if m['entry'] < virt_base or m['entry'] >= va_limit:
+        raise ValueError('kernel entry %#x is outside kernel VA window [%#x, %#x)' %
+                         (m['entry'], virt_base, va_limit))
     pieces = [(s['vmaddr'], s['vmsize'], buf[s['fileoff']:s['fileoff'] + s['filesize']]) for s in segs]
     ramdisk = None
     if ramdisk_path:
@@ -164,6 +175,9 @@ def build(kernel_path, adt_path, cmdline, ramdisk_path=None):
         rd_va = kernel_end
         kernel_end = rd_va + rd_size
         rd_pa = rd_va - virt_base + PHYS_BASE
+        if rd_pa < PHYS_BASE or rd_pa + rd_size > PHYS_BASE + MEM_SIZE:
+            raise ValueError('RAMDisk [%#x, %#x) exceeds ADT DRAM [%#x, %#x)' %
+                             (rd_pa, rd_pa + rd_size, PHYS_BASE, PHYS_BASE + MEM_SIZE))
         pieces.append((rd_va, rd_size, image))
         adt_blob = add_ramdisk_to_adt(adt_blob, rd_pa, rd_size)
         ramdisk = (hex(rd_pa), hex(rd_size))
