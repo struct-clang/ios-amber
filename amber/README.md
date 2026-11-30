@@ -10,13 +10,14 @@ Amber-specific work lives here so the working Sweet platform remains intact.
 - Recovery reports the active slot as `_b`. A private copy of `boot_b` and the live device tree are under the system temp directory, outside this checkout. Neither dump is committed.
 - Display is 1080x2160 at 32 bpp, stride 4352, with a Himax HX83112A Truly MIPI DSI panel. Touch is Himax at I2C 0x48 with GPIO 67 interrupt / GPIO 66 reset.
 - The scanout physical address and pixel channel order remain unknown. The 0x9d400000 splash reservation is only a candidate location. No custom Amber image has been booted.
+- `python3 tools/mkadt.py /private/tmp/amber-profile.adt --amber` now creates an opt-in Amber ADT using the measured CPU, DRAM, timer, and GIC values. It labels the splash address as a candidate. The existing shim still supplies Sweet framebuffer arguments, so this generated ADT must not be paired with a boot image yet.
 - Latest ADB probe found the handset in recovery. An `adb reboot` was issued to return it to Android; the immediate ADB listing showed no device while it restarted. No partition was written.
 
 See [`config/board.yaml`](config/board.yaml) for measured values and explicit unknowns. The exact observations and next implementation step are in the Amber handoff at the top of [`../NOTES.md`](../NOTES.md).
 
 ## Porting direction
 
-1. Build an Amber-specific ADT and boot payload from the observed board data. The Sweet generator is not safe to reuse unchanged: it assumes a 2400-pixel display and puts the kernel at 0xb0000000, where Amber reserves ramoops.
+1. Make the shim consume board-specific framebuffer settings from the selected ADT/payload. The Sweet build still assumes a 2400-pixel display and puts the kernel at 0xb0000000, where Amber reserves ramoops.
 2. Select Amber's upper DRAM bank for the initial kernel placement, subject to checking XNU's phys/virt mapping and memory allocator limits. This avoids the observed low-bank carve-outs; keep the bank's measured 0x7e4c0000 size.
 3. Keep the direct shim-to-XNU handoff as the first boot-chain candidate. OpenDuet's ABL-launched UEFI and UniXNU are useful references, but neither is a drop-in XNU `boot_args` producer for this tree.
 4. Keep hardware-specific CPU topology, interrupt/timer wiring, memory reservations, display, touch, and storage in Amber code/configuration. Reuse generic XNU and iOS compatibility work from Sweet.
