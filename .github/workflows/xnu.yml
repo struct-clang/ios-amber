@@ -41,7 +41,7 @@ jobs:
     # macOS 14 runners retired in November 2026. macOS 15 is the current
     # supported arm64 runner; it ships Xcode 16, whose iig may need an xnu-8796
     # compatibility patch for the IORPC.kernelContent ABI difference.
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
