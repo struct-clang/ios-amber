@@ -10,7 +10,7 @@
 - Local environment: macOS arm64; `adb`, `fastboot`, Python 3 and Xcode tools available; `gh` is not on PATH. `UniXNU/` at `47657585ad2b357de7d544e7bd94057d0cef6c13` and `xnu-opencore/` at `f6ce870d39b4f38bdafbb49fa5cf1804f4cf0afb` are untracked reference checkouts; preserve them as untracked.
 - Architecture review: Sweet currently has a direct shim-to-XNU path and XNU-specific boot payload; OpenDuet uses a relocatable ABL-launched UEFI layer with FDT/memory-map/GOP services but its current payload targets HakiOS; UniXNU uses a broader UEFI/driver package approach. Neither alternate is a drop-in replacement for Sweet's XNU handoff.
 - Next: resolve device identity through a read-only Android/recovery session, then capture the live DTB/DTBO and boot image without writing partitions. Current fastboot descriptor alone is insufficient; do not boot an image until the target is positively identified. After capture, derive Amber memory/interrupt/CPU config and a minimal Amber-specific payload, then local build/QEMU before a temporary device boot.
-- Status: P0 is started, not complete. No Amber build or device boot has been attempted. No CI run or commit yet.
+- Commit: `d6837e7` (`Start Amber port hardware inventory`) on `codex/amber-port`; contains the Amber README, board inventory, and this handoff. No Amber build or device boot has been attempted. No CI run yet.
 
 # iOS 16 on sweet (Redmi Note 10 Pro, SM7150) - working notes
 
