@@ -10,19 +10,20 @@ Amber-specific work lives here so the working Sweet platform remains intact.
 - Recovery reports the active slot as `_b`. A private copy of `boot_b` and the live device tree are under the system temp directory, outside this checkout. Neither dump is committed.
 - Display is 1080x2160 at 32 bpp, stride 4352, with a Himax HX83112A Truly MIPI DSI panel. Touch is Himax at I2C 0x48 with GPIO 67 interrupt / GPIO 66 reset.
 - The scanout physical address and pixel channel order remain unknown. The 0x9d400000 splash reservation is only a candidate location. No custom Amber image has been booted.
-- `python3 tools/mkadt.py /private/tmp/amber-profile.adt --amber` now creates an opt-in Amber ADT using the measured CPU, DRAM, timer, and GIC values. It labels the splash address as a candidate. The existing shim still supplies Sweet framebuffer arguments, so this generated ADT must not be paired with a boot image yet.
+- `python3 tools/mkadt.py /private/tmp/amber-profile.adt --amber` creates an opt-in Amber ADT using the measured CPU, DRAM, timer, and GIC values. `BOARD=amber` selects matching compile-time console/MMU/boot-video dimensions in the shim. Both mark 0x9d400000 as the current framebuffer candidate, not a confirmed scanout base.
+- The image wrapper still uses Sweet's boot-image-v2 packaging and DTB input. Amber's captured stock boot image is header version 0 with appended DTBs, so no Amber boot image has been assembled or tested yet.
 - Latest ADB probe found the handset in recovery. An `adb reboot` was issued to return it to Android; the immediate ADB listing showed no device while it restarted. No partition was written.
 
 See [`config/board.yaml`](config/board.yaml) for measured values and explicit unknowns. The exact observations and next implementation step are in the Amber handoff at the top of [`../NOTES.md`](../NOTES.md).
 
 ## Porting direction
 
-1. Make the shim consume board-specific framebuffer settings from the selected ADT/payload. The Sweet build still assumes a 2400-pixel display and puts the kernel at 0xb0000000, where Amber reserves ramoops.
-2. Select Amber's upper DRAM bank for the initial kernel placement, subject to checking XNU's phys/virt mapping and memory allocator limits. This avoids the observed low-bank carve-outs; keep the bank's measured 0x7e4c0000 size.
-3. Keep the direct shim-to-XNU handoff as the first boot-chain candidate. OpenDuet's ABL-launched UEFI and UniXNU are useful references, but neither is a drop-in XNU `boot_args` producer for this tree.
+1. Add Amber's Android boot-image-v0 packaging, using the private captured kernel/DTB data to understand appended DTB selection. Keep the current v2 wrapper for Sweet.
+2. Build a temporary Amber image with the Amber ADT and shim profile, then verify ABL acceptance through `fastboot boot` without writing partitions.
+3. Check XNU's phys/virt mapping and allocator behavior against Amber's 0x100000000+0x7e4c0000 upper bank, with the kernel and ramdisk inside it and away from low-bank ramoops.
 4. Keep hardware-specific CPU topology, interrupt/timer wiring, memory reservations, display, touch, and storage in Amber code/configuration. Reuse generic XNU and iOS compatibility work from Sweet.
-5. Resolve the framebuffer base and channel order before enabling the display path. Reuse the ABL scanout once mapped correctly; CPU rendering is the priority and no Adreno driver is needed for the initial interface.
-6. Identify which of the two possible HX83112A panel variants is active from the live tree and implement its touch reset, power and interrupt sequence through the existing HID integration.
+5. Validate the splash-base candidate and pixel channel order on a temporary boot; CPU rendering is the priority and no Adreno driver is needed for the initial interface.
+6. Identify the exact HX83112A touch configuration from the live tree and implement its reset, power, and interrupt sequence through the existing HID integration.
 
 ## Related port review
 
