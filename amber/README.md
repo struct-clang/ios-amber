@@ -21,7 +21,7 @@ Amber-specific work lives here so the existing Sweet platform remains unchanged.
 
 ## Related port review
 
-`lopro104/ios-sunfish` is now archived and its README points implementation to `hakios_kernel_google_sunfish` and `hakios_device_google_sunfish`. It records a working iOS 16.5 Pixel 4a port, but its board is SM7150: its ST FTM5 touch controller, OLED panel path, UFS, and Qualcomm details are not Amber drivers. The reusable lesson is architectural: ABL → U-Boot → HakiOS EFI loader → XNU, with RAM-only test boots and a separate persistent install image. That chain is more elaborate than Sweet's direct shim, so it is a fallback if Amber's ABL handoff prevents the direct path.
+[`lopro104/ios-sunfish`](https://github.com/lopro104/ios-sunfish) is now archived and its README points implementation to `hakios_kernel_google_sunfish` and `hakios_device_google_sunfish`. It records a working iOS 16.5 Pixel 4a port, but its board is SM7150: its ST FTM5 touch controller, OLED panel path, UFS, and Qualcomm details are not Amber drivers. The reusable lesson is architectural: ABL → U-Boot → HakiOS EFI loader → XNU, with RAM-only test boots and a separate persistent install image. That chain is more elaborate than Sweet's direct shim, so it is a fallback if Amber's ABL handoff prevents the direct path.
 
 The archived Sunfish tree is primarily port notes and tools; the device-specific kernel/loader implementation moved to the two HakiOS repositories. The repository also documents that its display renders at iPhone X dimensions and scales to the Pixel panel, while touch is ST FTM5 over QUP SE7. Neither is a hardware match for Amber's public Himax candidates and 1080x2160 panel.
 
